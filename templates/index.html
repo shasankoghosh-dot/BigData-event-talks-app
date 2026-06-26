@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <meta name="description" content="A premium tracker and explorer for Google Cloud BigQuery Release Notes, with search, filtering, and instant sharing options.">
+    <!-- Google Fonts: Inter and Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for beautiful icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="glow-orb glow-orb-1" aria-hidden="true"></div>
+    <div class="glow-orb glow-orb-2" aria-hidden="true"></div>
+
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery Releases</h1>
+                    <p class="subtitle">Real-time changelog and insights</p>
+                </div>
+            </div>
+            
+            <div class="actions">
+                <button id="btn-refresh" class="btn-refresh" title="Refresh Release Notes" aria-label="Refresh Release Notes">
+                    <i id="refresh-icon" class="fa-solid fa-rotate"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- Control Panel (Search and Filter) -->
+        <section class="control-panel" aria-label="Filter and Search">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+                <input type="text" id="search-input" placeholder="Search features, SQL functions, Simba drivers..." aria-label="Search release notes">
+                <button id="btn-clear-search" class="btn-clear" aria-label="Clear search" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="filter-group" role="group" aria-label="Filter by type">
+                <button class="filter-btn active" data-type="all" id="filter-all">All Updates</button>
+                <button class="filter-btn" data-type="Feature" id="filter-feature">
+                    <span class="dot dot-feature"></span>Features
+                </button>
+                <button class="filter-btn" data-type="Change" id="filter-change">
+                    <span class="dot dot-change"></span>Changes
+                </button>
+                <button class="filter-btn" data-type="Deprecation" id="filter-deprecation">
+                    <span class="dot dot-deprecation"></span>Deprecations
+                </button>
+                <button class="filter-btn" data-type="Fix" id="filter-fix">
+                    <span class="dot dot-fix"></span>Fixes
+                </button>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <section id="state-loading" class="state-container loading-state" style="display: none;" aria-live="polite">
+            <div class="spinner-container">
+                <div class="loading-spinner"></div>
+                <div class="spinner-pulse"></div>
+            </div>
+            <h2>Fetching Latest Updates</h2>
+            <p>Syncing feed with google.com/feeds/bigquery-release-notes...</p>
+        </section>
+
+        <!-- Error State -->
+        <section id="state-error" class="state-container error-state" style="display: none;" aria-live="assertive">
+            <div class="error-icon" aria-hidden="true">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2>Unable to Connect</h2>
+            <p id="error-message">Failed to load release notes. Please verify your connection and try again.</p>
+            <button id="btn-retry" class="btn-retry">
+                <i class="fa-solid fa-arrows-rotate"></i> Retry Connection
+            </button>
+        </section>
+
+        <!-- Empty State -->
+        <section id="state-empty" class="state-container empty-state" style="display: none;">
+            <div class="empty-icon" aria-hidden="true">
+                <i class="fa-solid fa-filter-circle-xmark"></i>
+            </div>
+            <h2>No Matches Found</h2>
+            <p>We couldn't find any release notes matching your search or filters.</p>
+            <button id="btn-reset-filters" class="btn-reset">Reset Filters</button>
+        </section>
+
+        <!-- Content Feed -->
+        <div id="notes-feed" class="notes-feed">
+            <!-- Dynamic elements will be inserted here by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Twitter Composer Modal (Optional interactive tweet composer overlay) -->
+    <div id="tweet-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title"><i class="fa-brands fa-x-twitter"></i> Compose Post</h3>
+                <button id="btn-close-modal" class="btn-close-modal" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <textarea id="tweet-textarea" maxlength="280" placeholder="What's happening?" aria-label="Tweet text"></textarea>
+                <div class="char-counter"><span id="char-count">0</span> / 280</div>
+                
+                <div class="tweet-preview-card">
+                    <div class="preview-title" id="preview-item-title">BigQuery Release note title</div>
+                    <div class="preview-meta" id="preview-item-meta">June 25, 2026</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-tweet" class="btn-secondary">Cancel</button>
+                <button id="btn-send-tweet" class="btn-primary">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="app-footer">
+        <div class="footer-container">
+            <p>&copy; 2026 BigQuery Release Notes Explorer. Data sourced directly from Google Cloud Platform.</p>
+            <p class="disclaimer">This utility tracker is not affiliated with Google.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript logic -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
